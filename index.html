@@ -84,12 +84,6 @@ summary{cursor:pointer}
       <form id="exercise" novalidate>
         <label id="application-field">Anwendung <select id="application" aria-describedby="question"><option value="">Bitte auswählen</option></select></label>
         <label id="port-field">Portnummer <input id="answer" aria-describedby="question" inputmode="numeric" autocomplete="off" maxlength="3"></label>
-        <label>Transportprotokoll <select id="transport" aria-describedby="question">
-          <option value="">Bitte auswählen</option>
-          <option value="TCP">TCP</option>
-          <option value="UDP">UDP</option>
-          <option value="TCP und UDP">TCP und UDP</option>
-        </select></label>
         <div class="actions">
           <button type="submit" id="check">Lösung prüfen</button>
           <button type="button" id="next" hidden>Nächste Aufgabe</button>
@@ -97,7 +91,7 @@ summary{cursor:pointer}
       </form>
       <div id="feedback" role="status" aria-atomic="true"></div>
     </div>
-    <p id="done" hidden>Alle 14 Zuordnungen dieser Runde sind richtig. <a id="done-link" href="#"></a></p>
+    <p id="done" hidden>Alle 13 Zuordnungen dieser Runde sind richtig. <a id="done-link" href="#"></a></p>
   </section>
 </div>
 <div id="results" hidden>
@@ -105,8 +99,8 @@ summary{cursor:pointer}
   <section id="report" aria-labelledby="report-title">
     <h2 id="report-title">Übungsnachweis · Well-Known-Ports</h2>
     <p><strong id="report-name"></strong><br><span id="report-date"></span></p>
-    <dl><dt>Port → Anwendung</dt><dd>14 / 14</dd><dt>Anwendung → Port</dt><dd>14 / 14</dd></dl>
-    <p><strong>28 von 28 Zuordnungen richtig gelöst</strong></p>
+    <dl><dt>Port → Anwendung</dt><dd>13 / 13</dd><dt>Anwendung → Port</dt><dd>13 / 13</dd></dl>
+    <p><strong>26 von 26 Zuordnungen richtig gelöst</strong></p>
   </section>
   <p>Erstelle einen Screenshot des Übungsnachweises und lade ihn in deiner Teams-Aufgabe hoch.</p>
 </div>
@@ -114,32 +108,44 @@ summary{cursor:pointer}
 </main>
 <script>
 const ports = {
-  20: ['FTP – Daten', 'TCP'],
-  21: ['FTP – Steuerung', 'TCP'],
-  22: ['SSH – Secure Shell', 'TCP'],
-  23: ['Telnet', 'TCP'],
-  25: ['SMTP – Simple Mail Transfer Protocol', 'TCP'],
-  53: ['DNS – Domain Name System', 'TCP und UDP'],
-  67: ['DHCP – Server', 'UDP'],
-  68: ['DHCP – Client', 'UDP'],
-  69: ['TFTP – Trivial File Transfer Protocol', 'UDP'],
-  80: ['HTTP – Hypertext Transfer Protocol', 'TCP'],
-  110: ['POP3 – Post Office Protocol Version 3', 'TCP'],
-  143: ['IMAP – Internet Message Access Protocol', 'TCP'],
-  161: ['SNMP – Simple Network Management Protocol', 'UDP'],
-  443: ['HTTPS – Hypertext Transfer Protocol Secure', 'TCP']
+  20: 'FTP – Daten',
+  21: 'FTP – Steuerung',
+  22: 'SSH – Secure Shell',
+  23: 'Telnet',
+  25: 'SMTP – Simple Mail Transfer Protocol',
+  53: 'DNS – Domain Name System',
+  67: 'DHCP – Server',
+  69: 'TFTP – Trivial File Transfer Protocol',
+  80: 'HTTP – Hypertext Transfer Protocol',
+  110: 'POP3 – Post Office Protocol Version 3',
+  143: 'IMAP – Internet Message Access Protocol',
+  161: 'SNMP – Simple Network Management Protocol',
+  443: 'HTTPS – Hypertext Transfer Protocol Secure'
 };
 const order = {
-  port: [22, 68, 80, 20, 53, 143, 23, 67, 443, 25, 69, 161, 21, 110],
-  anwendung: [53, 21, 161, 110, 67, 23, 443, 20, 68, 22, 143, 69, 25, 80]
+  port: [22, 80, 20, 53, 143, 23, 67, 443, 25, 69, 161, 21, 110],
+  anwendung: [53, 21, 161, 110, 67, 23, 443, 20, 22, 143, 69, 25, 80]
 };
 const directions = { port: 'Port → Anwendung', anwendung: 'Anwendung → Port' };
 const get = id => document.getElementById(id);
-const storageKey = 'well-known-ports-v1';
+const storageKey = 'well-known-ports-v2';
 const saved = {active: null, profiles: Object.create(null)};
 let route, canSave = true;
 try {
-  const prior = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  const current = localStorage.getItem(storageKey);
+  const prior = JSON.parse(current ?? localStorage.getItem('well-known-ports-v1') ?? 'null');
+  if (!current && prior?.profiles) {
+    // Port 68 was the second and ninth question in the old rounds.
+    for (const student of Object.values(prior.profiles)) {
+      for (const [direction, removedPosition] of [['port', 2], ['anwendung', 9]]) {
+        if (student[direction] === removedPosition) delete student.review[direction];
+        if (student[direction] >= removedPosition) student[direction]--;
+      }
+      if (!student.completed && student.port === 13 && student.anwendung === 13) {
+        student.completed = new Date().toISOString();
+      }
+    }
+  }
   if (prior?.profiles) {
     Object.assign(saved.profiles, prior.profiles);
     saved.active = prior.active;
@@ -158,12 +164,11 @@ function persist() {
   }
 }
 function profile() { return saved.profiles[saved.active]; }
-function complete() { return profile().port === 14 && profile().anwendung === 14; }
+function complete() { return profile().port === 13 && profile().anwendung === 13; }
 function currentRun() {
   const index = profile()[route] - Number(Boolean(profile().review[route]));
   const port = String(order[route][index]);
-  const [application, transport] = ports[port];
-  return {port, application, transport, index};
+  return {port, application: ports[port], index};
 }
 function feedback(state, title, hint = '') {
   const status = get('feedback');
@@ -180,9 +185,9 @@ function feedback(state, title, hint = '') {
 function showTask() {
   const student = profile();
   const review = Boolean(student.review[route]);
-  const finished = student[route] === 14 && !review;
+  const finished = student[route] === 13 && !review;
   get('direction').textContent = directions[route];
-  get('task-count').textContent = student[route] + ' von 14 richtig';
+  get('task-count').textContent = student[route] + ' von 13 richtig';
   get('task').hidden = finished;
   get('done').hidden = !finished;
   if (finished) {
@@ -192,21 +197,20 @@ function showTask() {
   }
   const task = currentRun();
   const byPort = route === 'port';
-  get('task-count').textContent = 'Aufgabe ' + (task.index + 1) + ' von 14 · ' + student[route] + ' richtig';
-  get('instruction').textContent = byPort ? 'Wähle die passende Anwendung und das Transportprotokoll.' : 'Gib die Portnummer ein und wähle das Transportprotokoll.';
+  get('task-count').textContent = 'Aufgabe ' + (task.index + 1) + ' von 13 · ' + student[route] + ' richtig';
+  get('instruction').textContent = byPort ? 'Wähle die passende Anwendung.' : 'Gib die passende Portnummer ein.';
   get('question').textContent = byPort ? 'Port ' + task.port : task.application;
   get('application-field').hidden = !byPort;
   get('port-field').hidden = byPort;
   get('application').value = review && byPort ? task.port : '';
   get('answer').value = review && !byPort ? task.port : '';
-  get('transport').value = review ? task.transport : '';
-  for (const id of ['application', 'answer', 'transport']) {
+  for (const id of ['application', 'answer']) {
     get(id).disabled = review;
     get(id).removeAttribute('aria-invalid');
   }
   get('check').hidden = review;
   get('next').hidden = !review;
-  get('next').textContent = student[route] === 14 ? (complete() ? 'Ergebnisseite öffnen' : 'Runde abschließen') : 'Nächste Aufgabe';
+  get('next').textContent = student[route] === 13 ? (complete() ? 'Ergebnisseite öffnen' : 'Runde abschließen') : 'Nächste Aufgabe';
   delete get('feedback').dataset.state;
   get('feedback').replaceChildren();
   if (review) feedback('right', 'Richtig! Die Zuordnung stimmt.');
@@ -225,9 +229,9 @@ function showRoute(focus = false) {
     get('report-name').textContent = profile().first + ' ' + profile().last;
     get('report-date').textContent = 'Abgeschlossen am ' + new Date(profile().completed).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'});
   } else if (!register) {
-    get('progress').textContent = profile().first + ' ' + profile().last + ' · ' + (profile().port + profile().anwendung) + ' von 28 richtig';
-    get('long-count').textContent = ' (' + profile().port + '/14)';
-    get('short-count').textContent = ' (' + profile().anwendung + '/14)';
+    get('progress').textContent = profile().first + ' ' + profile().last + ' · ' + (profile().port + profile().anwendung) + ' von 26 richtig';
+    get('long-count').textContent = ' (' + profile().port + '/13)';
+    get('short-count').textContent = ' (' + profile().anwendung + '/13)';
     get('report-link').hidden = !complete();
   }
   if (focus) get('heading').focus();
@@ -252,20 +256,14 @@ get('names').addEventListener('submit', event => {
 });
 get('exercise').addEventListener('submit', event => {
   event.preventDefault();
-  if (!route || profile()[route] === 14 || profile().review[route]) return;
+  if (!route || profile()[route] === 13 || profile().review[route]) return;
   const task = currentRun();
   const byPort = route === 'port';
   const field = get(byPort ? 'application' : 'answer');
-  const expected = field.value.trim() === task.port;
-  const protocol = get('transport');
-  const protocolCorrect = protocol.value === task.transport;
-  field.setAttribute('aria-invalid', String(!expected));
-  protocol.setAttribute('aria-invalid', String(!protocolCorrect));
-  if (!expected || !protocolCorrect) {
-    const hints = [];
-    if (!expected) hints.push(byPort ? 'Prüfe die Anwendung.' : 'Prüfe die Portnummer.');
-    if (!protocolCorrect) hints.push('Prüfe das Transportprotokoll.');
-    feedback('wrong', 'Noch nicht richtig.', hints.join(' '));
+  const correct = field.value.trim() === task.port;
+  field.setAttribute('aria-invalid', String(!correct));
+  if (!correct) {
+    feedback('wrong', 'Noch nicht richtig.', byPort ? 'Prüfe die Anwendung.' : 'Prüfe die Portnummer.');
     return;
   }
   const student = profile();
@@ -283,17 +281,17 @@ get('next').addEventListener('click', () => {
   if (complete()) location.hash = 'ergebnis';
   else {
     showTask();
-    if (profile()[route] < 14) get(route === 'port' ? 'application' : 'answer').focus();
+    if (profile()[route] < 13) get(route === 'port' ? 'application' : 'answer').focus();
     else get('done-link').focus();
   }
 });
-for (const [port, [application]] of Object.entries(ports).sort((a, b) => a[1][0].localeCompare(b[1][0], 'de'))) {
+for (const [port, application] of Object.entries(ports).sort((a, b) => a[1].localeCompare(b[1], 'de'))) {
   const option = document.createElement('option');
   option.value = port;
   option.textContent = application;
   get('application').append(option);
 }
-for (const id of ['answer', 'application', 'transport']) {
+for (const id of ['answer', 'application']) {
   get(id).addEventListener('input', () => {
     get(id).removeAttribute('aria-invalid');
     delete get('feedback').dataset.state;
