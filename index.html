@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Well-Known-Ports zuordnen</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101a22;color:#eef6fa;--muted:#b3c5ce;--line:#3a525f;--accent:#7cf1c4}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1d3e42,transparent 58%),#101a22;min-height:100vh}
+main{width:min(100% - 24px,720px);margin:auto;padding:clamp(28px,6vw,65px) 0}
+header p,.intro,.guide{color:var(--muted);line-height:1.55}
+header p{font-size:.875rem;letter-spacing:.08em;font-weight:700;color:var(--accent)}
+h1{font-size:clamp(2.15rem,8vw,4.1rem);letter-spacing:-.06em;line-height:1;margin:.25em 0}
+h2{font-size:1.25rem;margin:0 0 .45rem}
+.intro{margin:0 0 1.5rem}
+section{background:#192832;border:1px solid var(--line);border-radius:20px;padding:clamp(12px,4vw,30px)}
+fieldset{padding:0;border:0;margin:0 0 1.5rem}
+legend{font-weight:650;margin-bottom:.6rem}
+.choices{display:flex;gap:6px;flex-wrap:wrap}
+.choices label{cursor:pointer;position:relative}
+.choices input{position:absolute;opacity:0}
+.choices span,button{display:inline-grid;place-items:center;min-height:46px;padding:.65rem .85rem;border:1px solid var(--line);border-radius:9px;font:inherit;font-weight:650}
+.choices input:checked+span{background:#294b49;border-color:var(--accent);color:var(--accent)}
+:focus-visible,.choices input:focus-visible+span{outline:3px solid #ffc872;outline-offset:3px}
+#blocks{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:clamp(5px,2vw,14px);margin:1rem 0}
+.block{min-width:0;text-align:center}
+
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #ffc872;outline-offset:3px}
+a{color:var(--accent)}
+nav,.actions{display:flex;flex-wrap:wrap;gap:.75rem}
+nav a,.actions a,button{padding:.75rem 1rem;min-height:44px;background:#253846;border:1px solid var(--line);border-radius:9px;color:inherit;font:inherit;font-weight:650}
+button{cursor:pointer}
+button[type="submit"]{background:var(--accent);color:#102a25}
+form label{display:grid;gap:.35rem;margin:0 0 .85rem}
+input,select{width:100%;min-height:48px;padding:.65rem;background:#101b24;color:inherit;border:1px solid #6b828f;border-radius:8px;font:inherit}
+#answer{font-family:ui-monospace,Consolas,monospace}
+#question{display:block;color:var(--accent);font-weight:700;font-size:clamp(1rem,3vw,1.35rem);overflow-wrap:anywhere;margin:.9rem 0}
+#feedback[data-state]{border:2px solid #ffb078;padding:.75rem;border-radius:9px;margin-top:1rem}
+#feedback[data-state="right"]{border-color:var(--accent)}
+#feedback p{margin:0 0 .6rem}
+#feedback p:last-child{margin-bottom:0}
+#report{background:#fff;color:#15232b;color-scheme:light}
+#report dl{display:grid;grid-template-columns:1fr auto;gap:.6rem 1rem}
+#report dd{margin:0;font-weight:700}
+#report-name{overflow-wrap:anywhere}
+details{margin-top:1rem}
+summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header><p>NETZWERKTECHNIK · UNTERSTUFE</p><h1 id="heading" tabindex="-1">Well-Known-Ports zuordnen</h1></header>
+<section id="registration" hidden aria-labelledby="registration-title">
+  <h2 id="registration-title">Übung starten oder fortsetzen</h2>
+  <p class="intro">Name und Fortschritt bleiben in diesem Browser.</p>
+  <form id="names">
+    <label>Vorname <input id="first" autocomplete="given-name" required maxlength="80"></label>
+    <label>Nachname <input id="last" autocomplete="family-name" required maxlength="80"></label>
+    <button type="submit">Zur Übungsauswahl</button>
+    <p id="name-error" role="status"></p>
+  </form>
+</section>
+<p id="storage-warning" role="status" hidden>Der Browser speichert den Fortschritt gerade nicht. Lass diese Seite bis zum Screenshot geöffnet.</p>
+<section id="home" hidden>
+  <h2>Übungsrichtung wählen</h2>
+  <p id="progress"></p>
+  <nav aria-label="Übungen">
+    <a href="#port">Port → Anwendung<span id="long-count"></span></a>
+    <a href="#anwendung">Anwendung → Port<span id="short-count"></span></a>
+  </nav>
+  <p><a id="report-link" href="#ergebnis" hidden>Ergebnisseite öffnen</a></p>
+  <a href="#name">Name wechseln</a>
+</section>
+<div id="practice" hidden>
+  <p><a href="#">Zur Übersicht</a></p>
+  <section aria-labelledby="direction">
+    <h2 id="direction"></h2>
+    <p id="task-count"></p>
+    <div id="task">
+      <p class="intro" id="instruction"></p>
+      <p id="question"></p>
+      <form id="exercise" novalidate>
+        <label id="application-field">Anwendung <select id="application" aria-describedby="question"><option value="">Bitte auswählen</option></select></label>
+        <label id="port-field">Portnummer <input id="answer" aria-describedby="question" inputmode="numeric" autocomplete="off" maxlength="3"></label>
+        <label>Transportprotokoll <select id="transport" aria-describedby="question">
+          <option value="">Bitte auswählen</option>
+          <option value="TCP">TCP</option>
+          <option value="UDP">UDP</option>
+          <option value="TCP und UDP">TCP und UDP</option>
+        </select></label>
+        <div class="actions">
+          <button type="submit" id="check">Lösung prüfen</button>
+          <button type="button" id="next" hidden>Nächste Aufgabe</button>
+        </div>
+      </form>
+      <div id="feedback" role="status" aria-atomic="true"></div>
+    </div>
+    <p id="done" hidden>Alle 14 Zuordnungen dieser Runde sind richtig. <a id="done-link" href="#"></a></p>
+  </section>
+</div>
+<div id="results" hidden>
+  <p><a href="#">Zur Übersicht</a></p>
+  <section id="report" aria-labelledby="report-title">
+    <h2 id="report-title">Übungsnachweis · Well-Known-Ports</h2>
+    <p><strong id="report-name"></strong><br><span id="report-date"></span></p>
+    <dl><dt>Port → Anwendung</dt><dd>14 / 14</dd><dt>Anwendung → Port</dt><dd>14 / 14</dd></dl>
+    <p><strong>28 von 28 Zuordnungen richtig gelöst</strong></p>
+  </section>
+  <p>Erstelle einen Screenshot des Übungsnachweises und lade ihn in deiner Teams-Aufgabe hoch.</p>
+</div>
+<noscript><p>Aktiviere JavaScript in deinem Browser, um die Übungen zu starten.</p></noscript>
+</main>
+<script>
+const ports = {
+  20: ['FTP – Daten', 'TCP'],
+  21: ['FTP – Steuerung', 'TCP'],
+  22: ['SSH – Secure Shell', 'TCP'],
+  23: ['Telnet', 'TCP'],
+  25: ['SMTP – Simple Mail Transfer Protocol', 'TCP'],
+  53: ['DNS – Domain Name System', 'TCP und UDP'],
+  67: ['DHCP – Server', 'UDP'],
+  68: ['DHCP – Client', 'UDP'],
+  69: ['TFTP – Trivial File Transfer Protocol', 'UDP'],
+  80: ['HTTP – Hypertext Transfer Protocol', 'TCP'],
+  110: ['POP3 – Post Office Protocol Version 3', 'TCP'],
+  143: ['IMAP – Internet Message Access Protocol', 'TCP'],
+  161: ['SNMP – Simple Network Management Protocol', 'UDP'],
+  443: ['HTTPS – Hypertext Transfer Protocol Secure', 'TCP']
+};
+const order = {
+  port: [22, 68, 80, 20, 53, 143, 23, 67, 443, 25, 69, 161, 21, 110],
+  anwendung: [53, 21, 161, 110, 67, 23, 443, 20, 68, 22, 143, 69, 25, 80]
+};
+const directions = { port: 'Port → Anwendung', anwendung: 'Anwendung → Port' };
+const get = id => document.getElementById(id);
+const storageKey = 'well-known-ports-v1';
+const saved = {active: null, profiles: Object.create(null)};
+let route, canSave = true;
+try {
+  const prior = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  if (prior?.profiles) {
+    Object.assign(saved.profiles, prior.profiles);
+    saved.active = prior.active;
+  }
+} catch {
+  canSave = false;
+  get('storage-warning').hidden = false;
+}
+function persist() {
+  if (!canSave) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(saved));
+  } catch {
+    canSave = false;
+    get('storage-warning').hidden = false;
+  }
+}
+function profile() { return saved.profiles[saved.active]; }
+function complete() { return profile().port === 14 && profile().anwendung === 14; }
+function currentRun() {
+  const index = profile()[route] - Number(Boolean(profile().review[route]));
+  const port = String(order[route][index]);
+  const [application, transport] = ports[port];
+  return {port, application, transport, index};
+}
+function feedback(state, title, hint = '') {
+  const status = get('feedback');
+  status.dataset.state = state;
+  const heading = document.createElement('p');
+  heading.textContent = title;
+  status.replaceChildren(heading);
+  if (hint) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = hint;
+    status.append(paragraph);
+  }
+}
+function showTask() {
+  const student = profile();
+  const review = Boolean(student.review[route]);
+  const finished = student[route] === 14 && !review;
+  get('direction').textContent = directions[route];
+  get('task-count').textContent = student[route] + ' von 14 richtig';
+  get('task').hidden = finished;
+  get('done').hidden = !finished;
+  if (finished) {
+    get('done-link').href = complete() ? '#ergebnis' : '#';
+    get('done-link').textContent = complete() ? 'Ergebnisseite öffnen' : 'Zur Übungsauswahl';
+    return;
+  }
+  const task = currentRun();
+  const byPort = route === 'port';
+  get('task-count').textContent = 'Aufgabe ' + (task.index + 1) + ' von 14 · ' + student[route] + ' richtig';
+  get('instruction').textContent = byPort ? 'Wähle die passende Anwendung und das Transportprotokoll.' : 'Gib die Portnummer ein und wähle das Transportprotokoll.';
+  get('question').textContent = byPort ? 'Port ' + task.port : task.application;
+  get('application-field').hidden = !byPort;
+  get('port-field').hidden = byPort;
+  get('application').value = review && byPort ? task.port : '';
+  get('answer').value = review && !byPort ? task.port : '';
+  get('transport').value = review ? task.transport : '';
+  for (const id of ['application', 'answer', 'transport']) {
+    get(id).disabled = review;
+    get(id).removeAttribute('aria-invalid');
+  }
+  get('check').hidden = review;
+  get('next').hidden = !review;
+  get('next').textContent = student[route] === 14 ? (complete() ? 'Ergebnisseite öffnen' : 'Runde abschließen') : 'Nächste Aufgabe';
+  delete get('feedback').dataset.state;
+  get('feedback').replaceChildren();
+  if (review) feedback('right', 'Richtig! Die Zuordnung stimmt.');
+}
+function showRoute(focus = false) {
+  const requested = location.hash.slice(1);
+  const register = !profile() || requested === 'name';
+  route = !register && Object.hasOwn(directions, requested) ? requested : null;
+  const result = !register && requested === 'ergebnis' && complete();
+  get('registration').hidden = !register;
+  get('practice').hidden = !route;
+  get('results').hidden = !result;
+  get('home').hidden = register || Boolean(route) || result;
+  if (route) showTask();
+  else if (result) {
+    get('report-name').textContent = profile().first + ' ' + profile().last;
+    get('report-date').textContent = 'Abgeschlossen am ' + new Date(profile().completed).toLocaleDateString('de-DE', {timeZone:'Europe/Berlin'});
+  } else if (!register) {
+    get('progress').textContent = profile().first + ' ' + profile().last + ' · ' + (profile().port + profile().anwendung) + ' von 28 richtig';
+    get('long-count').textContent = ' (' + profile().port + '/14)';
+    get('short-count').textContent = ' (' + profile().anwendung + '/14)';
+    get('report-link').hidden = !complete();
+  }
+  if (focus) get('heading').focus();
+}
+get('names').addEventListener('submit', event => {
+  event.preventDefault();
+  const first = get('first').value.trim().replace(/\s+/g, ' ');
+  const last = get('last').value.trim().replace(/\s+/g, ' ');
+  if (!first || !last) {
+    get('name-error').textContent = 'Gib bitte Vor- und Nachnamen ein.';
+    return;
+  }
+  const key = JSON.stringify([first, last].map(part => part.toLocaleLowerCase('de-DE')));
+  saved.profiles[key] ??= {port:0, anwendung:0, review:{}, completed:null};
+  Object.assign(saved.profiles[key], {first, last});
+  saved.active = key;
+  persist();
+  event.target.reset();
+  get('name-error').textContent = '';
+  if (location.hash) location.hash = '';
+  else showRoute(true);
+});
+get('exercise').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!route || profile()[route] === 14 || profile().review[route]) return;
+  const task = currentRun();
+  const byPort = route === 'port';
+  const field = get(byPort ? 'application' : 'answer');
+  const expected = field.value.trim() === task.port;
+  const protocol = get('transport');
+  const protocolCorrect = protocol.value === task.transport;
+  field.setAttribute('aria-invalid', String(!expected));
+  protocol.setAttribute('aria-invalid', String(!protocolCorrect));
+  if (!expected || !protocolCorrect) {
+    const hints = [];
+    if (!expected) hints.push(byPort ? 'Prüfe die Anwendung.' : 'Prüfe die Portnummer.');
+    if (!protocolCorrect) hints.push('Prüfe das Transportprotokoll.');
+    feedback('wrong', 'Noch nicht richtig.', hints.join(' '));
+    return;
+  }
+  const student = profile();
+  student[route]++;
+  student.review[route] = true;
+  if (complete()) student.completed = new Date().toISOString();
+  persist();
+  showTask();
+  get('next').focus();
+});
+get('next').addEventListener('click', () => {
+  if (!profile().review[route]) return;
+  delete profile().review[route];
+  persist();
+  if (complete()) location.hash = 'ergebnis';
+  else {
+    showTask();
+    if (profile()[route] < 14) get(route === 'port' ? 'application' : 'answer').focus();
+    else get('done-link').focus();
+  }
+});
+for (const [port, [application]] of Object.entries(ports).sort((a, b) => a[1][0].localeCompare(b[1][0], 'de'))) {
+  const option = document.createElement('option');
+  option.value = port;
+  option.textContent = application;
+  get('application').append(option);
+}
+for (const id of ['answer', 'application', 'transport']) {
+  get(id).addEventListener('input', () => {
+    get(id).removeAttribute('aria-invalid');
+    delete get('feedback').dataset.state;
+    get('feedback').replaceChildren();
+  });
+}
+window.addEventListener('hashchange', () => showRoute(true));
+showRoute();
+</script>
+</body>
+</html>
